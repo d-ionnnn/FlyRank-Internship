@@ -1,7 +1,7 @@
-# FL-01: AI Workflow Audit and Tool Setup
+## Draw the Path: Portfolio Sitemap + Toolkit
 
 ## Deliverables
-- Workflow Audit
-- Three Target Tasks
-- Claude Project Screenshot
-- Anthropic Academy Evidence
+- Proof statement + one-line why (Text)
+- Sitemap sketch (Photo)
+- Configured AI workspace	(Screenshot)
+- Sitemap pressure-test prompt + output	(Screenshot)
