@@ -7,9 +7,9 @@ const apiInfo = require('./data/api-info.json');
 app.use(express.json());
 
 const tasks = [
-  { id: 1, title: 'Learn Express', done: 'true'},
-  { id: 2, title: 'Learn Javascript', done: 'true'},
-  { id: 3, title: 'Learn Syntax', done: 'false'}
+  { id: 1, title: 'Learn Express', done: true},
+  { id: 2, title: 'Learn Javascript', done: true},
+  { id: 3, title: 'Learn Syntax', done: false}
 ];
 
 app.get('/', (req, res) => {
@@ -35,6 +35,15 @@ app.get('/health', (req, res) => {
 
 app.get('/tasks', (req, res) => {
   res.json(tasks);
+});
+
+app.post('/tasks', (req, res) => {
+  const title = req.body && req.body.title;
+  if (typeof title !== 'string' || title.trim() === '') {
+    return res.status(400).json([ "Bad Request" ])
+  }
+
+  res.json()
 });
 
 
