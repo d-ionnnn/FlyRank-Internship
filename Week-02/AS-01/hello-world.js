@@ -39,11 +39,24 @@ app.get('/tasks', (req, res) => {
 
 app.post('/tasks', (req, res) => {
   const title = req.body && req.body.title;
+
   if (typeof title !== 'string' || title.trim() === '') {
-    return res.status(400).json([ "Bad Request" ])
+    return res.status(400).json({
+      error: 'title is required and must not be empty'
+    });
   }
 
-  res.json()
+  const nextId = tasks.reduce(
+    (maxId, task) =>  Math.max(maxId, task.id), 0) + 1;
+
+  const newTask = {
+    id: nextId,
+    title: title.trim(),
+    done: false
+  };
+
+  tasks.push(newTask);
+  res.status(201).json(newTask);
 });
 
 
