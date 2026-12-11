@@ -4,22 +4,36 @@ const port = 3000;
 
 const apiInfo = require('./data/api-info.json');
 
+
+// A middleware to parse incoming request from client to server then be avaialble as req.body
 app.use(express.json());
 
-const tasks = [
-  { id: 1, title: 'Learn Express', done: true},
-  { id: 2, title: 'Learn Javascript', done: true},
-  { id: 3, title: 'Learn Syntax', done: false}
-];
+const tasks = []; 
 
+// Handles GET requests to the root endpoint by returning apiInfo as json
 app.get('/', (req, res) => {
   res.json(apiInfo);
 });
 
+// Handles GET requests to the /health endpoint that return a status message 
+app.get('/health', (req, res) => {
+  res.json({
+    'status': 'ok'
+  });
+});
+
+// Handles GET requests to the endpoint /tasks that returns existing tasks as json
+app.get('/tasks', (req, res) => {
+  res.json(tasks);
+});
+
+
+// Handles GET requests to the /tasks/id enpoint by returning found id as json 
 app.get('/tasks/:id', (req, res) => {
   const id = Number(req.params.id);
   const task = tasks.find(task => task.id === id);
 
+  // Validator for incoming requests
   if (!task) {
     return res.status(404).json({ error:`Task ${id} not found` });
   }
@@ -27,16 +41,9 @@ app.get('/tasks/:id', (req, res) => {
   res.json(task);
 });
 
-app.get('/health', (req, res) => {
-  res.json({
-    'status': 'ok'
-  });
-});
 
-app.get('/tasks', (req, res) => {
-  res.json(tasks);
-});
-
+// Handles POST requests to the endpoint /tasks that pushes a new task to the 
+// array in memory and responds with a status along with the newly created task
 app.post('/tasks', (req, res) => {
   const title = req.body && req.body.title;
 
@@ -46,20 +53,76 @@ app.post('/tasks', (req, res) => {
     });
   }
 
+  // Handles a logic function to find the next id number to be given out
   const nextId = tasks.reduce(
     (maxId, task) =>  Math.max(maxId, task.id), 0) + 1;
 
-  const newTask = {
+    const newTask = {
     id: nextId,
     title: title.trim(),
     done: false
   };
 
   tasks.push(newTask);
-  res.status(201).json(newTask);
+  res.status(201).json({
+    message : 'Created',
+    task: newTask
+  });
 });
 
 
+// Handles PUT requests to the endpoint /tasks/id by adding a new task 
+// and returns the recent task as json
+app.put('/tasks/:id', (req, res) => {
+    const id = Number(req.params.id);
+
+    const task = tasks.find(item => item.id === id);
+
+    if (!task) {
+        return res.status(404).json({
+            message: 'Task not found'
+        });
+    }
+
+    const { title, done } = req.body;
+
+    if (
+        Object.keys(req.body).length === 0 ||
+        title === undefined && done === undefined ||
+        title !== undefined && (typeof title !== 'string' || title.trim() === '') ||
+        done !== undefined && typeof done !== 'boolean'
+        
+    ) {
+        return res.status(400).json({
+            message: 'Invalid request body'
+        });
+    }
+
+    if (title !== undefined) {
+        task.title = title.trim();
+    }
+
+    if (done !== undefined) {
+        task.done = done;
+    }
+
+    res.status(200).json(task);
+});
+
+app.delete('/tasks/:id', (req, res) => {
+  const id = Number(req.params.id);
+  const taskIndex = tasks.findIndex(task => task.id === id);
+
+  if (taskIndex === -1) {
+    return res.status(404).json({ message: 'Task not found' });
+  }
+
+  const deletedTask = tasks.splice(taskIndex, 1);
+  const FirstRemovedTask = deletedTask[0];
+  res.status(200).json({ message: 'Deleted', task: FirstRemovedTask });
+});
+
+// Starts the server and listens to the port for incoming requests from the client
 app.listen(port, () => {
   console.log(`App is listening on port ${port}`);
 });
