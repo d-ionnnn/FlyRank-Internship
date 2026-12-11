@@ -4,7 +4,6 @@ const port = 3000;
 
 const apiInfo = require('./data/api-info.json');
 
-
 // A middleware to parse incoming request from client to server then be avaialble as req.body
 app.use(express.json());
 
