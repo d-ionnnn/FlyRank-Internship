@@ -1,16 +1,31 @@
-## Build your first CRUD API
+# Build your first CRUD API
 
 ## Goal/Deliverables
 - Build a small API that manages a to-do list: you can create tasks, read them, update them, and delete them — the four CRUD operations. You will see and test your API in a visual page called Swagger UI, and publish everything to GitHub.
 
-## Run the API
+## Run the Task Management API
+### Installation
+- node.js 
+- npm
 
-```sh
-npm install
-npm start
-```
+### Server Initialization
+- The server starts at http://localhost:3000
 
-Open [http://localhost:3000/docs](http://localhost:3000/docs) to view the interactive API documentation.
+### API Endpoints
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /tasks | Retrieve all tasks |
+| POST | /tasks | Create a task |
+| PUT | /tasks/:id | Update a task |
+| DELETE | /tasks/:id | Delete a task |
+
+### API Test Sample
+1. We must initialize before routes that read `req.body` `app.use(express.json());` to be able to parse JSON request bodies.
+
+2. WIth POST, we must use `curl -i -X POST http://localhost:3000/tasks -H "Content-Type: application/json -d '{"title":"Buy Milk"}'` to send a request to the server.
+
+3. The actual response `{"message":"Created","task":{"id":8,"title":"Buy Milk","done":false}}`.
+
 
 ## Try the CRUD flow in Swagger UI
 
