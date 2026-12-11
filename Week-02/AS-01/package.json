@@ -7,6 +7,7 @@
   "type": "commonjs",
   "main": "hello-world.js",
   "scripts": {
+    "start": "node hello-world.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "dependencies": {

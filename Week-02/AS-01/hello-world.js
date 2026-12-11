@@ -1,8 +1,12 @@
 const express = require('express');
+const swaggerUi = require('swagger-ui-express');
 const app = express();
 const port = 3000;
 
 const apiInfo = require('./data/api-info.json');
+const openapiSpec = require('./openapi.json');
+
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapiSpec));
 
 // A middleware to parse incoming request from client to server then be avaialble as req.body
 app.use(express.json());
