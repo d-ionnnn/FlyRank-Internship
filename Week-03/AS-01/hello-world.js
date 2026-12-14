@@ -6,39 +6,6 @@ const port = 3000;
 const apiInfo = require('./data/api-info.json');
 const openapiSpec = require('./openapi.json');
 
-const Database = require('better-sqlite3');
-const path = require('node:path');
-
-const db = new Database(path.join(__dirname, 'tasks.db'));
-
-
-// Creates a table 'tasks' if not exists yet
-db.exec(`
-  CREATE TABLE IF NOT EXISTS tasks (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    title TEXT NOT NULL,
-    done INTEGER NOT NULL DEFAULT 0
-  )
-`)
-
-// Get the number of rows currently in the tasks table
-const taskCount = db.prepare('SELECT COUNT(*) AS count FROM tasks').get().count;
-
-// Validates the taskCount, if equates to 0 then the tasks will be seeded with a template
-if (taskCount === 0) {
-  const insertTask = db.prepare(
-    'INSERT INTO tasks (title, done) VALUES (?, ?)'
-  );
-
-  const seedTasks = db.transaction(() => {
-    insertTask.run('Learn SQ:ite', 0);
-    insertTask.run('Connect the API to the database', 0);
-    insertTask.run('Test that tasks persist', 0);
-  });
-
-  seedTasks();
-}
-
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapiSpec));
 
 // A middleware to parse incoming request from client to server then be avaialble as req.body
