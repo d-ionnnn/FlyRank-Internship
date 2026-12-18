@@ -60,22 +60,34 @@ app.get('/health', (req, res) => {
 
 // Handles GET requests to the endpoint /tasks that returns existing tasks as json
 app.get('/tasks', (req, res) => {
-  res.json(tasks);
+  const getTasks = db.prepare(
+    'SELECT * FROM tasks'
+  ).all();
+
+  res.json(getTasks);
 });
 
 
 // Handles GET requests to the /tasks/id enpoint by returning found id as json 
 app.get('/tasks/:id', (req, res) => {
   const id = Number(req.params.id);
-  const task = tasks.find(task => task.id === id);
+  
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json('Invalid task ID');
+  };
+ 
+  const task = db.prepare(
+    'SELECT * FROM tasks WHERE id = ?'
+  ).get(id);
 
-  // Validator for incoming requests
   if (!task) {
-    return res.status(404).json({ error:`Task ${id} not found` });
-  }
+    return res.status(404).json({error: 'Task not found'})
+  };
 
   res.json(task);
 });
+
+
 
 
 // Handles POST requests to the endpoint /tasks that pushes a new task to the 
