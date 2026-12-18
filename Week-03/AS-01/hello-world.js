@@ -1,7 +1,9 @@
 const express = require('express');
-const swaggerUi = require('swagger-ui-express');
+
 const app = express();
 const port = 3000;
+
+const swaggerUi = require('swagger-ui-express');
 
 const apiInfo = require('./data/api-info.json');
 const openapiSpec = require('./openapi.json');
@@ -68,6 +70,8 @@ app.get('/tasks', (req, res) => {
 });
 
 
+
+
 // Handles GET requests to the /tasks/id enpoint by returning found id as json 
 app.get('/tasks/:id', (req, res) => {
   const id = Number(req.params.id);
@@ -93,7 +97,7 @@ app.get('/tasks/:id', (req, res) => {
 // Handles POST requests to the endpoint /tasks that pushes a new task to the 
 // array in memory and responds with a status along with the newly created task
 app.post('/tasks', (req, res) => {
-  const title = req.body && req.body.title;
+  const title = req.body?.title;
 
   if (typeof title !== 'string' || title.trim() === '') {
     return res.status(400).json({
@@ -101,22 +105,25 @@ app.post('/tasks', (req, res) => {
     });
   }
 
-  // Handles a logic function to find the next id number to be given out
-  const nextId = tasks.reduce(
-    (maxId, task) =>  Math.max(maxId, task.id), 0) + 1;
+  initialDone = 0;
 
-    const newTask = {
-    id: nextId,
-    title: title.trim(),
-    done: false
-  };
+  const postTask = db.prepare(
+    `INSERT INTO tasks (title, done) VALUES (?, ?)`
+  ).run(title, initialDone);
 
-  tasks.push(newTask);
+  const recentTask = db.prepare(
+    `SELECT * FROM tasks WHERE id = ?`
+  ).get(postTask.lastInsertRowid);
+
   res.status(201).json({
-    message : 'Created',
-    task: newTask
+    message: 'Created',
+    task: recentTask
   });
+
+  
 });
+
+
 
 
 // Handles PUT requests to the endpoint /tasks/id by adding a new task 
@@ -157,6 +164,9 @@ app.put('/tasks/:id', (req, res) => {
     res.status(200).json(task);
 });
 
+
+
+
 app.delete('/tasks/:id', (req, res) => {
   const id = Number(req.params.id);
   const taskIndex = tasks.findIndex(task => task.id === id);
@@ -169,6 +179,9 @@ app.delete('/tasks/:id', (req, res) => {
   const FirstRemovedTask = deletedTask[0];
   res.status(200).json({ message: 'Deleted', task: FirstRemovedTask });
 });
+
+
+
 
 // Starts the server and listens to the port for incoming requests from the client
 app.listen(port, () => {
