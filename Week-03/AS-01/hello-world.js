@@ -33,7 +33,7 @@ if (taskCount === 0) {
   );
 
   const seedTasks = db.transaction(() => {
-    insertTask.run('Learn SQ:ite', 0);
+    insertTask.run('Learn SQlite', 0);
     insertTask.run('Connect the API to the database', 0);
     insertTask.run('Test that tasks persist', 0);
   });
@@ -46,7 +46,6 @@ app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapiSpec));
 // A middleware to parse incoming request from client to server then be avaialble as req.body
 app.use(express.json());
 
-const tasks = []; 
 
 // Handles GET requests to the root endpoint by returning apiInfo as json
 app.get('/', (req, res) => {
@@ -70,7 +69,17 @@ app.get('/tasks', (req, res) => {
 });
 
 
+function validateID (digitID) {
+  const checkID = db.prepare(
+      'SELECT * FROM tasks WHERE id = ?'
+    ).get(digitID);  
 
+    if (!checkID) {
+        return res.status(404).json({
+            message: 'Unknown id'
+        });
+    }
+}
 
 // Handles GET requests to the /tasks/id enpoint by returning found id as json 
 app.get('/tasks/:id', (req, res) => {
@@ -126,26 +135,23 @@ app.post('/tasks', (req, res) => {
 
 
 
-// Handles PUT requests to the endpoint /tasks/id by adding a new task 
+// Handles PUT requests to the endpoint /tasks/id by updating a task 
 // and returns the recent task as json
 app.put('/tasks/:id', (req, res) => {
     const id = Number(req.params.id);
+    const title = req.body?.title;
+    const done = req.body?.done; 
+    
+    validateID(id);
 
-    const task = tasks.find(item => item.id === id);
-
-    if (!task) {
-        return res.status(404).json({
-            message: 'Task not found'
-        });
+    if (!Number.isInteger(id) || id <= 0 ) {
+      return res.status(404).json({ error: 'Unknown id' })
     }
 
-    const { title, done } = req.body;
-
     if (
-        Object.keys(req.body).length === 0 ||
         title === undefined && done === undefined ||
-        title !== undefined && (typeof title !== 'string' || title.trim() === '') ||
-        done !== undefined && typeof done !== 'boolean'
+        title !== undefined && typeof title !== 'string' ||
+        done !== undefined && typeof done !== 'integer' && done !== 0 && done !== 1
         
     ) {
         return res.status(400).json({
@@ -154,14 +160,34 @@ app.put('/tasks/:id', (req, res) => {
     }
 
     if (title !== undefined) {
-        task.title = title.trim();
-    }
+      const newTitle = title.trim();
+
+      if (newTitle !== "") {
+        db.prepare(`
+          UPDATE tasks
+          SET title = ?
+          WHERE id = ?
+
+          `).run(newTitle, id)
+      }
+    } 
 
     if (done !== undefined) {
-        task.done = done;
+      const newDone = done
+        db.prepare(`
+          UPDATE tasks
+          SET done = ?
+          WHERE id = ?
+
+          `).run(newDone, id)
     }
 
-    res.status(200).json(task);
+    const newTask = db.prepare(`
+      SELECT * FROM tasks
+      WHERE id = ?
+      `).get(id)
+
+    res.status(200).json(newTask);
 });
 
 
@@ -169,17 +195,16 @@ app.put('/tasks/:id', (req, res) => {
 
 app.delete('/tasks/:id', (req, res) => {
   const id = Number(req.params.id);
-  const taskIndex = tasks.findIndex(task => task.id === id);
+  
+  validateID(id);
 
-  if (taskIndex === -1) {
-    return res.status(404).json({ message: 'Task not found' });
-  }
+  db.prepare(`
+    DELETE FROM tasks
+    WHERE id =?
+    `).run(id)
 
-  const deletedTask = tasks.splice(taskIndex, 1);
-  const FirstRemovedTask = deletedTask[0];
-  res.status(200).json({ message: 'Deleted', task: FirstRemovedTask });
+  res.status(204).send();
 });
-
 
 
 
