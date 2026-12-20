@@ -1,4 +1,4 @@
-# Build Your First CRUD API
+# Build Your First CRUD API [Week-02][AS-01]
 
 ## Goal and Deliverables
 
@@ -136,10 +136,77 @@ This demonstrates selecting a specific column and filtering records using a `WHE
 
 The following screenshot shows the SQLite database opened in DB Browser for SQLite, including the `tasks` table and its stored records.
 
-![SQLite Database Screenshot](database.png)
+![SQLite Database Screenshot](/images/database.png)
 
 ## Swagger UI Screenshot
 
-![My Swagger UI Screenshot](image.png)
+![My Swagger UI Screenshot](/images/image.png)
+
+---
+
+# PostgreSQL Database (Docker) – [Week-3][AS-02]
+
+This is a separate database setup from the AS-01 CRUD API. It uses PostgreSQL 17 running inside a Docker container. The existing Express.js API still uses SQLite unless it is explicitly migrated to PostgreSQL.
+
+## Requirements
+
+- Docker Desktop
+- Docker Engine running
+
+## Run PostgreSQL
+
+```powershell
+docker run --name taskdb `
+  -e POSTGRES_PASSWORD=dev `
+  -e POSTGRES_DB=tasks `
+  -p 5432:5432 `
+  -v taskdata17:/var/lib/postgresql/data `
+  -d postgres:17
+```
+
+## Check Containers
+
+Show only running containers:
+
+```powershell
+docker ps
+```
+![](docker-ps.png)
+
+Show all containers, including stopped and exited containers:
+
+```powershell
+docker ps -a
+```
+![](docker-ps-all.png)
+
+## Access PostgreSQL
+
+```powershell
+docker exec -it taskdb psql -U postgres -d tasks
+```
+![](exec.png)
+
+## Stop PostgreSQL
+
+```powershell
+docker stop taskdb
+```
+
+## Start PostgreSQL Again
+
+```powershell
+docker start taskdb
+```
+
+## Persistent Storage
+
+PostgreSQL data is stored in the named Docker volume `taskdata17`, mounted at:
+
+```text
+/var/lib/postgresql/data
+```
+
+The volume keeps database records even if the container is stopped or removed. Removing the volume itself permanently deletes the stored database data.
 
 
