@@ -178,14 +178,14 @@ Show all containers, including stopped and exited containers:
 ```powershell
 docker ps -a
 ```
-![](docker-ps-all.png)
+![](/images/docker-ps-all.png)
 
 ## Access PostgreSQL
 
 ```powershell
 docker exec -it taskdb psql -U postgres -d tasks
 ```
-![](exec.png)
+![](/images/exec.png)
 
 ## Stop PostgreSQL
 
