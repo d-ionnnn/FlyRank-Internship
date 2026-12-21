@@ -136,11 +136,11 @@ This demonstrates selecting a specific column and filtering records using a `WHE
 
 The following screenshot shows the SQLite database opened in DB Browser for SQLite, including the `tasks` table and its stored records.
 
-![SQLite Database Screenshot](/images/database.png)
+![SQLite Database Screenshot](./images/database.png)
 
 ## Swagger UI Screenshot
 
-![My Swagger UI Screenshot](/images/image.png)
+![My Swagger UI Screenshot](./images/image.png)
 
 ---
 
