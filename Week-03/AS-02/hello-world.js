@@ -1,111 +1,86 @@
 const express = require('express');
+const { Pool } = require('pg');
+const swaggerUi = require('swagger-ui-express');
 
 const app = express();
 const port = 3000;
-
-const swaggerUi = require('swagger-ui-express');
-
 const apiInfo = require('./data/api-info.json');
 const openapiSpec = require('./openapi.json');
 
-const Database = require('better-sqlite3');
-const path = require('node:path');
+if (!process.env.DATABASE_URL) {
+  throw new Error('DATABASE_URL is not set');
+}
 
-const db = new Database(path.join(__dirname, 'tasks.db'));
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL
+});
 
+async function initializeDatabase() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS tasks (
+      id SERIAL PRIMARY KEY,
+      title TEXT NOT NULL,
+      done BOOLEAN NOT NULL DEFAULT FALSE
+    )
+  `);
 
-// Creates a table 'tasks' if not exists yet
-db.exec(`
-  CREATE TABLE IF NOT EXISTS tasks (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    title TEXT NOT NULL,
-    done INTEGER NOT NULL DEFAULT 0
-  )
-`)
-
-// Get the number of rows currently in the tasks table
-const taskCount = db.prepare('SELECT COUNT(*) AS count FROM tasks').get().count;
-
-// Validates the taskCount, if equates to 0 then the tasks will be seeded with a template
-if (taskCount === 0) {
-  const insertTask = db.prepare(
-    'INSERT INTO tasks (title, done) VALUES (?, ?)'
+  const { rows } = await pool.query(
+    'SELECT COUNT(*)::int AS count FROM tasks'
   );
 
-  const seedTasks = db.transaction(() => {
-    insertTask.run('Learn SQlite', 0);
-    insertTask.run('Connect the API to the database', 0);
-    insertTask.run('Test that tasks persist', 0);
-  });
-
-  seedTasks();
+  if (rows[0].count === 0) {
+    await pool.query(
+      `INSERT INTO tasks (title, done)
+       VALUES ($1, FALSE), ($2, FALSE), ($3, FALSE)`,
+      [
+        'Learn PostgreSQL',
+        'Connect the API to the database',
+        'Test that tasks persist'
+      ]
+    );
+  }
 }
 
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapiSpec));
-
-// A middleware to parse incoming request from client to server then be avaialble as req.body
 app.use(express.json());
 
-
-// Handles GET requests to the root endpoint by returning apiInfo as json
 app.get('/', (req, res) => {
   res.json(apiInfo);
 });
 
-// Handles GET requests to the /health endpoint that return a status message 
 app.get('/health', (req, res) => {
-  res.json({
-    'status': 'ok'
-  });
+  res.json({ status: 'ok' });
 });
 
-// Handles GET requests to the endpoint /tasks that returns existing tasks as json
-app.get('/tasks', (req, res) => {
-  const getTasks = db.prepare(
-    'SELECT * FROM tasks'
-  ).all();
-
-  res.json(getTasks);
+app.get('/tasks', async (req, res) => {
+  const { rows } = await pool.query('SELECT * FROM tasks ORDER BY id');
+  res.json(rows);
 });
 
 
-function validateID (digitID) {
-  const checkID = db.prepare(
-      'SELECT * FROM tasks WHERE id = ?'
-    ).get(digitID);  
 
-    if (!checkID) {
-        return res.status(404).json({
-            message: 'Unknown id'
-        });
-    }
-}
-
-// Handles GET requests to the /tasks/id enpoint by returning found id as json 
-app.get('/tasks/:id', (req, res) => {
+app.get('/tasks/:id', async (req, res) => {
   const id = Number(req.params.id);
-  
+
   if (!Number.isInteger(id) || id <= 0) {
     return res.status(400).json('Invalid task ID');
-  };
- 
-  const task = db.prepare(
-    'SELECT * FROM tasks WHERE id = ?'
-  ).get(id);
+  }
 
-  if (!task) {
-    return res.status(404).json({error: 'Task not found'})
-  };
+  const { rows } = await pool.query(
+    'SELECT * FROM tasks WHERE id = $1',
+    [id]
+  );
 
-  res.json(task);
+  if (rows.length === 0) {
+    return res.status(404).json({ error: 'Task not found' });
+  }
+
+  res.json(rows[0]);
 });
 
 
 
-
-// Handles POST requests to the endpoint /tasks that pushes a new task to the 
-// array in memory and responds with a status along with the newly created task
-app.post('/tasks', (req, res) => {
+app.post('/tasks', async (req, res) => {
   const title = req.body?.title;
 
   if (typeof title !== 'string' || title.trim() === '') {
@@ -114,101 +89,104 @@ app.post('/tasks', (req, res) => {
     });
   }
 
-  initialDone = 0;
-
-  const postTask = db.prepare(
-    `INSERT INTO tasks (title, done) VALUES (?, ?)`
-  ).run(title, initialDone);
-
-  const recentTask = db.prepare(
-    `SELECT * FROM tasks WHERE id = ?`
-  ).get(postTask.lastInsertRowid);
+  const { rows } = await pool.query(
+    'INSERT INTO tasks (title, done) VALUES ($1, FALSE) RETURNING *',
+    [title]
+  );
 
   res.status(201).json({
     message: 'Created',
-    task: recentTask
+    task: rows[0]
   });
-
-  
 });
 
 
 
-
-// Handles PUT requests to the endpoint /tasks/id by updating a task 
-// and returns the recent task as json
-app.put('/tasks/:id', (req, res) => {
-    const id = Number(req.params.id);
-    const title = req.body?.title;
-    const done = req.body?.done; 
-    
-    validateID(id);
-
-    if (!Number.isInteger(id) || id <= 0 ) {
-      return res.status(404).json({ error: 'Unknown id' })
-    }
-
-    if (
-        title === undefined && done === undefined ||
-        title !== undefined && typeof title !== 'string' ||
-        done !== undefined && typeof done !== 'integer' && done !== 0 && done !== 1
-        
-    ) {
-        return res.status(400).json({
-            message: 'Invalid request body'
-        });
-    }
-
-    if (title !== undefined) {
-      const newTitle = title.trim();
-
-      if (newTitle !== "") {
-        db.prepare(`
-          UPDATE tasks
-          SET title = ?
-          WHERE id = ?
-
-          `).run(newTitle, id)
-      }
-    } 
-
-    if (done !== undefined) {
-      const newDone = done
-        db.prepare(`
-          UPDATE tasks
-          SET done = ?
-          WHERE id = ?
-
-          `).run(newDone, id)
-    }
-
-    const newTask = db.prepare(`
-      SELECT * FROM tasks
-      WHERE id = ?
-      `).get(id)
-
-    res.status(200).json(newTask);
-});
-
-
-
-
-app.delete('/tasks/:id', (req, res) => {
+app.put('/tasks/:id', async (req, res) => {
   const id = Number(req.params.id);
-  
-  validateID(id);
+  const title = req.body?.title;
+  const done = req.body?.done;
 
-  db.prepare(`
-    DELETE FROM tasks
-    WHERE id =?
-    `).run(id)
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'Invalid task ID' });
+  }
+
+  if (
+    (title === undefined && done === undefined) ||
+    (title !== undefined && typeof title !== 'string') ||
+    (done !== undefined && typeof done !== 'boolean')
+  ) {
+    return res.status(400).json({
+      message: 'Invalid request body'
+    });
+  }
+
+  const updatedTitle =
+    title !== undefined && title.trim() !== '' ? title.trim() : null;
+  const updatedDone = done === undefined ? null : done;
+
+  const { rows } = await pool.query(
+    `UPDATE tasks
+     SET title = COALESCE($1, title),
+         done = COALESCE($2, done)
+     WHERE id = $3
+     RETURNING *`,
+    [updatedTitle, updatedDone, id]
+  );
+
+  if (rows.length === 0) {
+    return res.status(404).json({ error: 'Task not found' });
+  }
+
+  res.status(200).json(rows[0]);
+});
+
+
+
+app.delete('/tasks/:id', async (req, res) => {
+  const id = Number(req.params.id);
+
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'Invalid task ID' });
+  }
+
+  const result = await pool.query(
+    'DELETE FROM tasks WHERE id = $1',
+    [id]
+  );
+
+  if (result.rowCount === 0) {
+    return res.status(404).json({ error: 'Task not found' });
+  }
 
   res.status(204).send();
 });
 
 
 
-// Starts the server and listens to the port for incoming requests from the client
-app.listen(port, () => {
-  console.log(`App is listening on port ${port}`);
+app.use((error, req, res, next) => {
+  console.error(error);
+
+  if (res.headersSent) {
+    return next(error);
+  }
+
+  res.status(500).json({ error: 'Internal server error' });
 });
+
+async function startServer() {
+  try {
+    await initializeDatabase();
+  } catch (error) {
+    console.error('Failed to initialize PostgreSQL:', error);
+    await pool.end();
+    process.exitCode = 1;
+    return;
+  }
+
+  app.listen(port, () => {
+    console.log(`App is listening on port ${port}`);
+  });
+}
+
+startServer();
