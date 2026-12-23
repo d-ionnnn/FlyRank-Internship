@@ -1,212 +1,229 @@
-# Build Your First CRUD API [Week-02][AS-01]
+# Containerized Todo REST API
+**Week-03 | AS-02**
 
-## Goal and Deliverables
+## Project Overview
 
-Build a small Task Management API that supports the four CRUD operations: Create, Read, Update, and Delete. The project uses Express.js for the API and SQLite for persistent data storage. API endpoints can be explored and tested through Swagger UI.
+This project involves developing a Todo REST API using Express.js and PostgreSQL, with Docker Compose managing the application and database services.
 
-## Run the Task Management API
+The API implements the four CRUD operations (Create, Read, Update, and Delete), allowing users to manage task records through HTTP requests.
 
-### Requirements
-- Node.js
-- npm
+The primary objective is to build a reproducible application environment where the backend and database can run together without requiring manual installation of Node.js dependencies or PostgreSQL on the host machine.
 
-### Installation
+## Technologies Used
 
-Clone the repository and install its dependencies:
+| Technology | Purpose |
+|---|---|
+| Node.js | JavaScript runtime for the backend |
+| Express.js | Handles HTTP requests and API routes |
+| PostgreSQL 17 | Relational database for persistent task storage |
+| Docker | Packages and runs application services in containers |
+| Docker Compose | Configures and manages the API and database services |
+| curl | Sends HTTP requests for API testing |
 
-```bash
-npm install
-```
+## Project Architecture
 
-### Start the Server
+The application consists of two main services:
 
-Run the following command:
+1. **Express API:** Receives HTTP requests, processes task operations, and communicates with PostgreSQL.
+2. **PostgreSQL Database:** Stores task records persistently.
 
-```bash
-node hello-world.js
-```
-
-The server starts at:
-
-```text
-http://localhost:3000
-```
-
-The application automatically:
-- Creates `tasks.db` if it does not exist.
-- Creates the required `tasks` table.
-- Seeds the database with three initial tasks when the table is empty.
-
-No manual database initialization is required.
-
-## Database Configuration
-
-### Why SQLite?
-
-SQLite was chosen for this project because of its simplicity and lightweight architecture.
-
-- **Single file:** The entire database is stored in one file, making it easy to manage and transfer.
-- **Zero setup:** No separate database server or database installation is required to run the application.
-- **Persistent storage:** Unlike in-memory storage, SQLite preserves task data even after the server is stopped or restarted.
-- **Lightweight:** It integrates directly with the Node.js application through `better-sqlite3`.
-
-### Database Location
-
-The database file is named `tasks.db` and is located in the project directory.
+Docker Compose manages both services and provides an internal network for communication between the API and database.
 
 ```text
-AS-01/
-├── hello-world.js
-├── tasks.db
-├── package.json
-├── package-lock.json
-└── .gitignore
+Client (curl)
+     |
+     | HTTP requests
+     v
+Express.js API
+     |
+     | Database connection
+     v
+PostgreSQL 17
+     |
+     v
+Docker Volume
 ```
-
-The database file is generated automatically when the application starts and is usually excluded from Git through `.gitignore`.
-
-This means each fresh clone creates its own database and starts with the three seeded tasks instead of relying on an existing database file.
-
-## API Endpoints
-
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/tasks` | Retrieve all tasks |
-| GET | `/tasks/:id` | Retrieve a specific task |
-| POST | `/tasks` | Create a task |
-| PUT | `/tasks/:id` | Update a task |
-| DELETE | `/tasks/:id` | Delete a task |
-
-## API Testing
-
-### JSON Request Parsing
-
-The following middleware must be initialized before routes that access `req.body`:
-
-```js
-app.use(express.json());
-```
-
-This allows Express to parse incoming JSON request bodies into JavaScript objects.
-
-### POST Request Example
-
-Create a task using curl:
-
-```bash
-curl -i -X POST http://localhost:3000/tasks -H "Content-Type: application/json" -d '{"title":"Buy Milk"}'
-```
-
-Example response:
-
-```json
-{
-  "message": "Created",
-  "task": {
-    "id": 8,
-    "title": "Buy Milk",
-    "done": false
-  }
-}
-```
-
-## Try the CRUD Flow in Swagger UI
-
-Use the **Try it out** button for each endpoint in this order:
-
-1. `POST /tasks`: Use `{"title":"Try Swagger UI CRUD"}` and click **Execute**. Note the returned task ID.
-2. `GET /tasks`: Click **Execute** to retrieve all tasks and confirm the new task appears.
-3. `PUT /tasks/{id}`: Enter the ID from step 1 and use `{"title":"Updated in Swagger UI","done":true}`.
-4. `DELETE /tasks/{id}`: Enter the same ID and click **Execute**.
-5. Run `GET /tasks` again to confirm the task has been deleted.
-
-## Example SQL Query (Stage 4)
-
-The following query retrieves the title of a specific task using its ID:
-
-```sql
-SELECT title
-FROM tasks
-WHERE id = 2;
-```
-
-This demonstrates selecting a specific column and filtering records using a `WHERE` condition.
-
-## Database Screenshot
-
-The following screenshot shows the SQLite database opened in DB Browser for SQLite, including the `tasks` table and its stored records.
-
-![SQLite Database Screenshot](./images/database.png)
-
-## Swagger UI Screenshot
-
-![My Swagger UI Screenshot](./images/image.png)
-
----
-
-# PostgreSQL Database (Docker) – [Week-3][AS-02]
-
-This is a separate database setup from the AS-01 CRUD API. It uses PostgreSQL 17 running inside a Docker container. The existing Express.js API still uses SQLite unless it is explicitly migrated to PostgreSQL.
 
 ## Requirements
 
 - Docker Desktop
 - Docker Engine running
+- Git
 
-## Run PostgreSQL
+Node.js and PostgreSQL do not need to be installed locally if all application dependencies and database services are configured through Docker.
 
+## Environment Configuration
+
+The application uses environment variables to configure the database connection and application services.
+
+The required variables are documented in `.env.example`.
+
+### Initial Setup
+
+Clone the repository and navigate into the project directory.
+
+Create your local environment file:
+
+**PowerShell:**
 ```powershell
-docker run --name taskdb `
-  -e POSTGRES_PASSWORD=dev `
-  -e POSTGRES_DB=tasks `
-  -p 5432:5432 `
-  -v taskdata17:/var/lib/postgresql/data `
-  -d postgres:17
+Copy-Item .env.example .env
 ```
 
-## Check Containers
-
-Show only running containers:
-
-```powershell
-docker ps
-```
-![](docker-ps.png)
-
-Show all containers, including stopped and exited containers:
-
-```powershell
-docker ps -a
-```
-![](/images/docker-ps-all.png)
-
-## Access PostgreSQL
-
-```powershell
-docker exec -it taskdb psql -U postgres -d tasks
-```
-![](/images/exec.png)
-
-## Stop PostgreSQL
-
-```powershell
-docker stop taskdb
+**Linux/macOS:**
+```bash
+cp .env.example .env
 ```
 
-## Start PostgreSQL Again
+Configure the required values in `.env` if necessary.
 
-```powershell
-docker start taskdb
+Do not commit `.env` because it may contain sensitive configuration values. Keep `.env.example` in the repository as a reference for other developers.
+
+## Run the Application
+
+Start the application and database services using one command:
+
+```bash
+docker compose up
 ```
 
-## Persistent Storage
+Docker Compose handles:
 
-PostgreSQL data is stored in the named Docker volume `taskdata17`, mounted at:
+- Building the Express.js application image when required.
+- Pulling the PostgreSQL image when necessary.
+- Creating and starting the containers.
+- Configuring communication between the API and database.
+- Connecting PostgreSQL to persistent storage through a named Docker volume.
+
+The API is accessible at:
+
+```text
+http://localhost:3000
+```
+
+To run the services in the background:
+
+```bash
+docker compose up -d
+```
+
+To rebuild the application image before starting:
+
+```bash
+docker compose up -d --build
+```
+
+## API Endpoints
+
+The Todo API provides the following CRUD operations.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/tasks` | Retrieve all tasks |
+| GET | `/tasks/:id` | Retrieve a specific task |
+| POST | `/tasks` | Create a new task |
+| PUT | `/tasks/:id` | Update an existing task |
+| DELETE | `/tasks/:id` | Delete a task |
+
+## API Testing with curl
+
+The API can be tested through HTTP requests using curl.
+
+### Retrieve All Tasks
+
+```bash
+curl -i http://localhost:3000/tasks
+```
+
+**Actual Response:**
+
+Paste the actual terminal output here.
+
+### Create a Task
+
+```bash
+curl -i -X POST http://localhost:3000/tasks \
+-H "Content-Type: application/json" \
+-d '{"title":"Test Docker API"}'
+```
+
+These requests demonstrate communication between the client and the Express.js API.
+
+## PostgreSQL Database Verification
+
+PostgreSQL can be accessed directly through the running database container.
+
+Connect to the database:
+
+```bash
+docker compose exec db psql -U postgres -d tasks
+```
+
+### Inspect Database Tables
+
+```sql
+\dt
+```
+
+This displays the tables available in the PostgreSQL database.
+
+### Retrieve Task Records
+
+```sql
+SELECT * FROM tasks;
+```
+
+This retrieves the task records stored in PostgreSQL.
+
+These queries help verify that the API is interacting with the intended database.
+
+## Docker Container Management
+
+### Check Running Services
+
+```bash
+docker compose ps
+```
+
+### View Application Logs
+
+```bash
+docker compose logs
+```
+
+### Stop and Remove Containers
+
+```bash
+docker compose down
+```
+
+The command removes the Compose-managed containers and network but normally retains named volumes.
+
+## Persistent Database Storage
+
+PostgreSQL stores its database files in a Docker named volume mounted at:
 
 ```text
 /var/lib/postgresql/data
 ```
 
-The volume keeps database records even if the container is stopped or removed. Removing the volume itself permanently deletes the stored database data.
+Using a named volume separates database storage from the lifecycle of the container.
 
+This allows database records to remain available even when the PostgreSQL container is removed and recreated.
 
+**Important:** Removing the volume itself can permanently delete the stored database records.
+
+## Project Verification
+
+The project should be tested from a fresh repository clone to verify that its environment is reproducible.
+
+Expected workflow:
+
+1. Clone the repository.
+2. Copy `.env.example` to `.env`.
+3. Run `docker compose up`.
+4. Confirm that the Express API and PostgreSQL services start.
+5. Send a `GET /tasks` request.
+6. Verify that task records are returned.
+7. Query PostgreSQL to confirm that the records are stored persistently.
+
+The intended outcome is a reproducible Todo API environment that can be started without manually installing or configuring PostgreSQL and Node.js dependencies on the host machine.
