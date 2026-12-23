@@ -1,0 +1,12 @@
+# Node.js dependencies
+node_modules
+
+# Environment variables and secrets
+.env
+.env.*
+
+# Local SQLite database
+tasks.db
+
+# Git repository and commit history
+.git
