@@ -1,0 +1,19 @@
+{
+  "name": "as-01",
+  "version": "1.0.0",
+  "description": "- Build a small API that manages a to-do list: you can create tasks, read them, update them, and delete them — the four CRUD operations. You will see and test your API in a visual page called Swagger UI, and publish everything to GitHub.",
+  "license": "ISC",
+  "author": "",
+  "type": "commonjs",
+  "main": "hello-world.js",
+  "scripts": {
+    "start": "node experimental.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "express": "^5.3.0",
+    "pg": "^8.23.1",
+    "swagger-ui-express": "^5.0.1"
+  }
+}
