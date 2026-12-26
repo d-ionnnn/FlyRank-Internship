@@ -49,8 +49,54 @@ async function healthCheck() {
 /////////////////////  ENDPOINTS  ///////////////////////////
 
 
+app.post('/auth/signup', async (req, res) => {
+    const email = req.body?.email;
+    const password = req.body?.password;
 
+    if (
+        email === undefined || password === undefined ||
+        typeof email !== 'string' || typeof password !== 'string' ||
+        email.trim() === '' || password.trim() === ''
+    ) { return res.status(400).json({ error: 'Bad Request', origin: 'post-/auth/signup' })
+    }
 
+    const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password: password.trim()
+    })
+
+    if (error) {
+        return res.status(401).json({ error: error.message, origin: 'post-/auth/signup' })
+    }
+
+    return res.status(201).json({ message: 'Created' })
+})
+
+app.post('/auth/login', async (req, res) => {
+    const email = req.body?.email;
+    const password = req.body?.password;
+
+    if (
+        email === undefined || password === undefined ||
+        typeof email !== 'string' || typeof password !== 'string' ||
+        email.trim() === '' || password.trim() === ''
+    ) { return res.status(400).json({ error: 'Bad Request', origin: 'post-/auth/signup' })
+    }
+    
+    const { data, error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password: password.trim()
+    })
+
+    if (error) {
+        return res.status(401).json({ error: error.message, origin: 'post-/auth/login' })
+    }
+
+    return res.status(200).json({
+        access_token: data.session.access_token,
+        refresh_token: data.session.refresh_token
+    })
+})
 
 
 
