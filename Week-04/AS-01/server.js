@@ -3,9 +3,12 @@
 import { createClient } from '@supabase/supabase-js';
 import { Pool } from 'pg';
 import express from 'express';
+import swaggerUi from 'swagger-ui-express';
+import { readFileSync } from 'node:fs';
 
 const app = express();
 const port = 3000;
+const openapi = JSON.parse(readFileSync(new URL('./openapi.json', import.meta.url), 'utf8'));
 
 /////////////////////  INITIALIZATIONS  ///////////////////////////
 
@@ -19,6 +22,7 @@ const pool = new Pool({
 });
 
 app.use(express.json());
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapi));
 
 ///////////////////// DEBUG ENDPOINTS  ///////////////////////////
 
