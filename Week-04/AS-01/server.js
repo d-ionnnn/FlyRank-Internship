@@ -42,9 +42,27 @@ async function healthCheck() {
 
 /////////////////////  FUNCTIONS  ///////////////////////////
 
+async function requireAuth(req, res, next) {
+    const authHeader = req.get('Authorization');
+    const authHeaderSplit = authHeader ? authHeader.trim().split(/\s+/) : [] // Split whenever there are 1 or more whitespace
 
+    if (authHeaderSplit.length !== 2 || authHeaderSplit[0] !== 'Bearer') {
+        return res.status(401).json({ error: 'Access token required' })
+    }
 
+    const access_token = authHeaderSplit[1];
 
+    const { data: {user}, error } = await supabase.auth.getUser(authHeaderSplit[1])
+
+    if (error) {
+        console.log(error)
+        return res.status(401).json({ error: 'Invalid or expired token', origin: 'error-requireAuth'})
+    }
+
+    req.user = user;
+    req.access_token = access_token;
+    next();
+}
 
 /////////////////////  ENDPOINTS  ///////////////////////////
 
@@ -102,22 +120,31 @@ app.get('/public/info', (req, res) => {
     return res.status(200).json({ message: 'Welcome stranger! This info is public.' })
 })
 
-app.get('/protected/profile', async (req, res) => {
-    const authHeader = req.get('Authorization');
-    const authHeaderSplit = authHeader ? authHeader.trim().split(/\s+/) : [] // Split whenever there are 1 or more whitespace
+app.get('/protected/profile', requireAuth, async (req, res) => {
+    return res.status(200).json({
+        id: req.user.id, 
+        email: req.user.email,
+        created_at: req.user.created_at})
+})
 
-    if (authHeaderSplit.length !== 2 || authHeaderSplit[0] !== 'Bearer') {
-        return res.status(401).json({ error: 'Access token required' })
-    }
+app.get('/protected/dashboard', requireAuth, (req, res) => {
+    return res.status(200).json({
+        id: req.user.id, 
+        email: req.user.email,
+        created_at: req.user.created_at
+    })
+})
 
-    const { data: {user}, error } = await supabase.auth.getUser(authHeaderSplit[1])
+app.post('/auth/logout', requireAuth, async (req, res) => {
+    const { error } = await supabase.auth.signOut(req.access_token)
 
     if (error) {
         console.log(error)
-        return res.status(401).json({ error: 'Invalid or expired token', origin: 'error-/protected/profile'})
+        return res.status(500).json({ error: error.message, origin: 'get-/auth/logout' })
     }
 
-    return res.status(200).json(user)
+    console.log(error)
+    return res.sendStatus(204)
 })
 
 /////////////////////  START SERVER  ///////////////////////////
