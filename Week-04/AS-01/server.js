@@ -98,7 +98,20 @@ app.post('/auth/login', async (req, res) => {
     })
 })
 
+app.get('/public/info', (req, res) => {
+    return res.status(200).json({ message: 'Welcome stranger! This info is public.' })
+})
 
+app.get('/protected/profile', (req, res) => {
+    const authHeader = req.get('Authorization');
+    const authHeaderSplit = authHeader ? authHeader.trim().split(/\s+/) : [] // Split whenever there are 1 or more whitespace
+
+    if (authHeaderSplit.length !== 2 || authHeaderSplit[0] !== 'Bearer') {
+        return res.status(401).json({ error: 'Access token required' })
+    }
+
+    return res.status(200).json({ message: 'Access successful', first: `${authHeaderSplit[0]}`, second: `${authHeaderSplit[1]}` })
+})
 
 /////////////////////  START SERVER  ///////////////////////////
 
