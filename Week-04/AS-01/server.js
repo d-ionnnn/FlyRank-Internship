@@ -102,7 +102,7 @@ app.get('/public/info', (req, res) => {
     return res.status(200).json({ message: 'Welcome stranger! This info is public.' })
 })
 
-app.get('/protected/profile', (req, res) => {
+app.get('/protected/profile', async (req, res) => {
     const authHeader = req.get('Authorization');
     const authHeaderSplit = authHeader ? authHeader.trim().split(/\s+/) : [] // Split whenever there are 1 or more whitespace
 
@@ -110,7 +110,14 @@ app.get('/protected/profile', (req, res) => {
         return res.status(401).json({ error: 'Access token required' })
     }
 
-    return res.status(200).json({ message: 'Access successful', first: `${authHeaderSplit[0]}`, second: `${authHeaderSplit[1]}` })
+    const { data: {user}, error } = await supabase.auth.getUser(authHeaderSplit[1])
+
+    if (error) {
+        console.log(error)
+        return res.status(401).json({ error: 'Invalid or expired token', origin: 'error-/protected/profile'})
+    }
+
+    return res.status(200).json(user)
 })
 
 /////////////////////  START SERVER  ///////////////////////////
