@@ -7,7 +7,7 @@ import swaggerUi from 'swagger-ui-express';
 import { readFileSync } from 'node:fs';
 
 const app = express();
-const port = 3000;
+const port = Number(process.env.PORT || 3000);
 const openapi = JSON.parse(readFileSync(new URL('./openapi.json', import.meta.url), 'utf8'));
 
 /////////////////////  INITIALIZATIONS  ///////////////////////////
